@@ -113,6 +113,14 @@ main.view{max-width:900px;--w:clamp(22px,3.8vw,34px)}
 .ctl button{height:40px;padding:0 14px;background:var(--s2);border:1px solid var(--line);border-radius:8px;font-size:14px}
 .ctl button:hover{border-color:var(--mute)}
 .hint{margin:8px 0 0;color:var(--dim);font-size:14px}
+select{flex:1;min-width:0;height:48px;padding:0 10px;font:400 15px var(--ui);color:var(--ink);background:var(--s1);border:1px solid var(--line);border-radius:10px;transition:border-color .15s}
+select:focus{border-color:var(--mute)}select:focus-visible{outline:2px solid var(--amber);outline-offset:2px}select option{background:var(--s1);color:var(--ink)}
+.mrow{display:flex;align-items:center;gap:8px;margin-bottom:8px;animation:in .2s ease-out}
+.mrow .vs{color:var(--dim);font-size:14px}
+.mx{flex:none;width:36px;height:48px;padding:0;background:none;border:0;color:var(--dim);font-size:20px;transition:color .15s}.mx:hover{color:var(--dn)}
+.wkh{display:flex;justify-content:space-between;align-items:center;margin:32px 0 12px;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.wkh:first-child{margin-top:0}
+.wkh+.mrow{margin-top:0}
 .panes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .pane{padding:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
 .pane h4{display:flex;justify-content:space-between;margin:0 0 12px;font:500 12px var(--mono);color:var(--mute)}
@@ -309,7 +317,8 @@ function intro(){
   const run=()=>{
     const t00=performance.now();
     const BAR=1764,BEAT=BAR/4,bb=k=>250+BAR*k;   // the music: bar k starts at 250ms + k bars
-    const n=players.length,weeks=totalWeeks();
+    const n=players.length,weeks=totalWeeks(),
+      full=new Set(matches.map(m=>Math.min(m.a,m.b)+'-'+Math.max(m.a,m.b))).size===n*(n-1)/2&&matches.length===n*(n-1)/2;   // true for a complete round robin
     /* more players = longer card section. It grows in whole bars, so the drop always lands on a bar line.
        The song's final hit is at 110.182s (87.0s + bar 13 of the original cut). The music starts at
        SONG_HIT - (intro time of the drop), so the drop and the song's end hit land together.
@@ -328,19 +337,19 @@ function intro(){
     IT(()=>{if(SFX.on()&&SFX.state()!=='running'){const b=el('button','lnk snd','Sound is blocked. Tap to enable');
       b.onclick=()=>{SFX.unlock();SFX.music(.6,(performance.now()-t00)/1000,startAt);b.remove()};cut.append(b)}},500);
     /* bars 0-1: opener */
-    {const[d,i]=sc();head(i,'P2P Minds presents','Round Robin League');const sw=el('div','sweep');d.append(sw);
+    {const[d,i]=sc();head(i,'P2P Minds presents',full?'Round Robin League':'League');const sw=el('div','sweep');d.append(sw);
      play(d,i,0,bb(2),1.18);
      IT(()=>{SFX.whoosh(0,.6,.1);sw.animate([{transform:'translateX(-100%)'},{transform:'translateX(100%)'}],{duration:900,delay:200,easing:'cubic-bezier(.7,0,.3,1)'})},0);
      IT(()=>SFX.hit(),bb(1))}
     /* bars 2-3: the format */
-    {const[d,i]=sc(),t0=bb(2);head(i,'The format','Round robin');
+    {const[d,i]=sc(),t0=bb(2);head(i,'The format',full?'Round robin':'Matchweeks');
      const m=Math.min(n,10),rr=el('div','rr'),NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 300 300');
      const pts=[...Array(m)].map((_,j)=>{const a=-Math.PI/2+j/m*Math.PI*2;return[150+118*Math.cos(a),150+118*Math.sin(a)]}),lines=[];
      for(let a=0;a<m;a++)for(let b=a+1;b<m;b++){const l=document.createElementNS(NS,'line');
        l.setAttribute('x1',pts[a][0]);l.setAttribute('y1',pts[a][1]);l.setAttribute('x2',pts[b][0]);l.setAttribute('y2',pts[b][1]);l.setAttribute('stroke','#c09a6a');l.setAttribute('stroke-width','1.2');l.style.opacity=0;svg.append(l);lines.push(l)}
      rr.append(svg);
      pts.forEach(([x,y],j)=>{const q=sq(players[j],j);q.style.cssText='position:absolute;--sq:36px;left:'+x/3+'%;top:'+y/3+'%;transform:translate(-50%,-50%)';rr.append(q)});
-     i.append(rr,el('p','rs',n+' players, '+matches.length+' matches. Everyone plays everyone.'));
+     i.append(rr,el('p','rs',full?n+' players, '+matches.length+' matches. Everyone plays everyone.':n+' players, '+matches.length+' matches over '+weeks+' matchweek'+(weeks>1?'s':'')+'.'));
      play(d,i,t0,2*BAR,1.1);
      lines.forEach((l,k)=>{const t=t0+500+k*(2000/lines.length);IT(()=>l.animate([{opacity:0},{opacity:.6}],{duration:200,fill:'forwards'}),t);if(k%3===0)IT(()=>SFX.tick(),t)})}
     /* bars 4-6: win, draw, loss (one bar each) */
@@ -575,15 +584,16 @@ function setup(){
     if(!players.length)list.append(el('li','empty','No players yet'));
     players.forEach((pl,i)=>{const li=el('li','pl'),sp=el('span');sp.append(sq(pl,i),document.createTextNode(pl.name));li.append(sp);
       const x=el('button',null,'×');x.setAttribute('aria-label','Remove '+pl.name);x.onclick=()=>{SFX.remove();players.splice(i,1);draw()};li.append(x);list.append(li)});
-    const n=players.length,full=n%2?n:n-1,w=Math.min(full,maxRounds||full);li.max=full;go.disabled=n<3;
+    const n=players.length,full=n%2?n:n-1,w=Math.min(full,maxRounds||full);li.max=full;go.disabled=n<3;ui.mb&&(ui.mb.disabled=n<3);
     go.textContent=n<3?'Add at least 3 players':'Create league · '+w+' matchweek'+(w>1?'s':'')+', '+w*Math.floor(n/2)+' matches'};
   const addP=()=>{const n=inp.value.trim();if(!n)return;
     if(players.some(p=>p.name.toLowerCase()===n.toLowerCase())){inp.select();return}
     SFX.pop();players.push({piece:PC[Math.floor(Math.random()*6)],name:n,pts:0,w:0,d:0,l:0});inp.value='';inp.focus();draw()};
   plus.onclick=addP;inp.onkeydown=e=>{if(e.key==='Enter')addP()};go.onclick=start;
   add.append(inp,plus);
+  const mb=el('button','primary','Set matches manually');mb.onclick=manual;mb.disabled=players.length<3;ui.mb=mb;
   const wb=el('button','primary','Watch a live league');wb.onclick=joinScreen;
-  app.append(add,list,lim,go,wb);draw();
+  app.append(add,list,lim,go,mb,wb);draw();
 }
 
 function start(){
@@ -600,8 +610,65 @@ function start(){
       if(Math.random()<.5)[x,y]=[y,x];matches.push({a:x,b:y,res:null,week:w+1})}
     arr.splice(1,0,arr.pop());
   }
-  code=mkCode();mode='host';conn={type:'pending'};watching=0;
-  lobby();trackViewers();
+  launch();
+}
+function launch(){code=mkCode();mode='host';conn={type:'pending'};watching=0;lobby();trackViewers()}
+
+/* manual schedule: the organiser picks every match of every matchweek */
+let draft=[],draftKey='';
+function roundRobinDraft(){
+  const arr=players.map((_,i)=>i),out=[];if(arr.length%2)arr.push(null);const n=arr.length;
+  for(let w=0;w<Math.min(n-1,maxRounds||Infinity);w++){
+    const wk=[];for(let i=0;i<n/2;i++){const x=arr[i],y=arr[n-1-i];if(x!==null&&y!==null)wk.push([x,y])}
+    out.push(wk);arr.splice(1,0,arr.pop());
+  }
+  return out;
+}
+function manual(){
+  view='manual';clear();
+  const key=players.map(p=>p.name).join('|');
+  if(key!==draftKey||!draft.length){draftKey=key;draft=[[[-1,-1]]]}   // new player list: start a fresh draft
+  title('Set matches','Choose who plays whom in each matchweek');
+  const box=el('div'),tools=el('div','ctl'),go=el('button','primary'),back=el('button','lnk','Back'),
+    done=m=>m[0]>=0&&m[1]>=0,weeks=()=>draft.map(wk=>wk.filter(done)).filter(wk=>wk.length);
+  const draw=()=>{
+    box.innerHTML='';
+    draft.forEach((wk,w)=>{
+      const used=new Set(wk.flat().filter(x=>x>=0)),h=el('div','wkh');
+      h.append(el('span',null,'Matchweek '+(w+1)));
+      if(draft.length>1){const rm=el('button','lnk','Remove week');rm.onclick=()=>{SFX.remove();draft.splice(w,1);draw()};h.append(rm)}
+      box.append(h);
+      wk.forEach((m,i)=>{
+        const row=el('div','mrow'),pick=k=>{
+          const sel=el('select');sel.setAttribute('aria-label',(k?'Second':'First')+' player, match '+(i+1)+', matchweek '+(w+1));
+          sel.append(new Option('Select player','-1'));
+          players.forEach((p,j)=>{const o=new Option(p.name,String(j));o.disabled=used.has(j)&&m[k]!==j;sel.append(o)});   // one match per player per week
+          sel.value=String(m[k]);sel.onchange=()=>{m[k]=+sel.value;draw()};return sel};
+        const x=el('button','mx','×');x.setAttribute('aria-label','Remove match');x.onclick=()=>{SFX.remove();wk.splice(i,1);draw()};
+        row.append(pick(0),el('span','vs','vs'),pick(1),x);box.append(row)});
+      const add=el('button','lnk','+ Add match');add.onclick=()=>{SFX.pop();wk.push([-1,-1]);draw()};box.append(add);
+      const out=players.filter((p,j)=>!used.has(j));
+      if(wk.some(done)&&out.length)box.append(el('p','hint','Not playing: '+out.map(p=>p.name).join(', ')));
+    });
+    const W=weeks(),M=W.reduce((a,wk)=>a+wk.length,0),inc=draft.reduce((a,wk)=>a+wk.filter(m=>!done(m)&&(m[0]>=0||m[1]>=0)).length,0);
+    go.disabled=inc>0||!W.length;
+    go.textContent=inc?'Finish '+inc+' incomplete match'+(inc>1?'es':''):!W.length?'Add at least one match':
+      'Create league · '+W.length+' matchweek'+(W.length>1?'s':'')+', '+M+' match'+(M>1?'es':'');
+  };
+  const aw=el('button',null,'+ Add matchweek'),af=el('button',null,'Auto-fill round robin');
+  aw.onclick=()=>{if(draft.length<60){SFX.pop();draft.push([[-1,-1]]);draw()}};
+  af.onclick=()=>{if(draft.some(wk=>wk.some(m=>m[0]>=0||m[1]>=0))&&!confirm('Replace the matches you have set?'))return;draft=roundRobinDraft();draw()};
+  tools.append(aw,af);
+  go.onclick=()=>{
+    players.forEach(p=>Object.assign(p,{pts:0,w:0,d:0,l:0}));matches=[];tb=[];byes=[];
+    weeks().forEach((wk,w)=>{
+      wk.forEach(([a,b])=>matches.push({a,b,res:null,week:w+1}));
+      const out=players.map((p,j)=>j).filter(j=>!wk.flat().includes(j));byes[w]=out.length===1?out[0]:null;
+    });
+    launch();
+  };
+  back.style.marginTop='24px';back.onclick=setup;go.style.marginTop='24px';
+  app.append(box,tools,go,back);draw();
 }
 
 const label=m=>m.res==='a'?nm(m.a)+' won':m.res==='b'?nm(m.b)+' won':m.res==='d'?'Draw':'Set result';
