@@ -136,11 +136,6 @@ main.view{max-width:900px;--w:clamp(22px,3.8vw,34px)}
 .pcard h3{margin:16px 0 0;font-size:clamp(1.6rem,6vw,2.2rem);font-weight:600;letter-spacing:-.02em;word-break:break-word}
 .dots{position:absolute;bottom:56px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:90vw}
 .dots .sq{--sq:22px;opacity:.15;transition:opacity .3s}.dots .sq.on{opacity:1}
-.brd{position:absolute;width:var(--bs);height:var(--bs);display:grid;grid-template-columns:repeat(8,1fr);opacity:0;box-shadow:0 0 0 3px var(--amber),0 24px 60px #000a}
-.brd .sq{width:100%;height:100%;border-radius:0;--sq:calc(var(--bs)/8)}
-.pcs{position:absolute;inset:0;pointer-events:none}
-.pc{position:absolute;left:0;top:0;width:12.5%;height:12.5%;display:grid;place-items:center;font:400 calc(var(--bs)/8*.82)/1 "Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",sans-serif;font-style:normal;transition:transform 70ms linear}
-.pc.w{color:#f4f2ea;text-shadow:0 0 2px #000,0 1px 3px #000}.pc.b{color:#16130f;text-shadow:0 0 2px rgba(255,255,255,.6)}
 .big{position:absolute;padding:0 24px;text-align:center;font:600 clamp(2.4rem,11vw,6.5rem)/1 var(--ui);letter-spacing:-.04em;opacity:0}
 .big b{color:var(--amber);font-weight:600}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
@@ -320,8 +315,7 @@ function intro(){
        SONG_HIT - (intro time of the drop), so the drop and the song's end hit land together.
        A negative start means: wait that many seconds, then play from the top. */
     const SONG_HIT=110.182,per=Math.max(300,Math.min(1100,Math.floor((3*BAR-200)/n))),
-      extra=Math.max(0,Math.ceil((200+n*per-3*BAR)/BAR)),TB=8,   // TB = bars of the chessboard transition
-      startAt=SONG_HIT-bb(13+extra+TB)/1000;
+      extra=Math.max(0,Math.ceil((200+n*per-3*BAR)/BAR)),startAt=SONG_HIT-bb(13+extra)/1000;
     const sc=()=>{const d=el('div','sc'),i=el('div','sci');d.append(i);cut.append(d);return[d,i]};
     const play=(d,i,t0,dur,push)=>{
       IT(()=>{d.animate([{opacity:0,transform:'scale(.9)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.9,.2,1)',fill:'both'});
@@ -381,45 +375,11 @@ function intro(){
       const t0=C+100+k*per;
       IT(()=>{lab.textContent='The competitors · '+(k+1)+' / '+n;SFX.card();put(f,'PLAYER '+String(k+1).padStart(2,'0'),100,30);dots.children[k].classList.add('on');
         c.animate([{transform:'translateX(140px) rotate(7deg) scale(.9)',opacity:0},{transform:'none',opacity:1}],{duration:300,easing:'cubic-bezier(.2,.9,.2,1)',fill:'both'})},t0);
-      IT(()=>{c.animate([{transform:'none',opacity:1},{transform:'translateX(-140px) rotate(-7deg) scale(.9)',opacity:0}],{duration:160,easing:'ease-in',fill:'forwards'})},t0+per-170);
+      IT(()=>{c.animate([{transform:'none',opacity:1},{transform:'translateX(-140px) rotate(-7deg) scale(.9)',opacity:0}],{duration:160,easing:'ease-in',fill:'forwards'})},k<n-1?t0+per-170:Math.max(t0+per-170,bb(12+extra)-170));
     });
-    /* transition (TB bars): the dots become a checkerboard, it bounces into a chessboard, a full game
-       plays at 20x, we zoom into the knight that mates, then the final words */
-    const tT=bb(12+extra),tl=tT+TB*BAR,lines=[],GAME=[48,32,11,27,52,36,27,36,59,45,36,45,62,45,3,19,61,43,15,31,55,47,19,40,57,40,8,16,56,48,0,8,43,16,9,16,54,38,7,15,38,31,2,9,45,28,8,0,63,55,14,22,31,22,6,23,22,15,9,45,28,45,5,14,45,35,14,35,60,61,0,8,40,57,35,28,15,7,28,7,53,37,7,49,48,49,13,29,55,63,1,11,61,53,11,21,53,61,21,38,50,42,38,44,51,44,4,13,49,33,10,18,61,62,18,26,33,35,26,35,62,54,35,44,58,40,13,22,63,55,12,28,42,34,8,14,40,33,16,24,37,28,14,6,33,24,22,30,57,42,30,22,24,3,6,3,54,46,3,27,47,39,22,31,42,27,29,37,27,37],
-      GL={p:'\u265F',r:'\u265C',n:'\u265E',b:'\u265D',q:'\u265B',k:'\u265A'},pos=q=>'translate('+(q&7)*100+'%,'+(q>>3)*100+'%)',
-      brd=el('div','brd'),pcs=el('div','pcs'),cells=[],P=[];
-    brd.style.setProperty('--bs','min(86vw,66vh,560px)');brd.append(pcs);cut.append(brd);
-    for(let q=0;q<64;q++){const c=el('span','sq '+(((q>>3)+(q&7))%2?'d':'l'));brd.insertBefore(c,pcs);cells.push(c)}
-    'rnbqkbnr'.split('').forEach((t,c)=>[[c,'b',t],[56+c,'w',t],[8+c,'b','p'],[48+c,'w','p']].forEach(([q,s,t])=>{
-      const e=el('i','pc '+s,GL[t]+'\uFE0E');e.dataset.t=t;e.style.transform=pos(q);e.style.opacity=0;pcs.append(e);P[q]=e}));
-    const mvp=(f,t)=>{const e=P[f],x=P[t];if(x)x.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'});
-      P[t]=e;P[f]=null;e.style.transform=pos(t);
-      if(e.dataset.t==='p'&&(t>>3===0||t>>3===7)){e.dataset.t='q';e.textContent=GL.q+'\uFE0E'}};
-    /* bar 0: the cubes become a checkerboard */
-    IT(()=>{lab.textContent='';dots.style.opacity=0;brd.style.opacity=1;SFX.whoosh(0,.6,.1);
-      cells.forEach((c,q)=>{const d=dots.children[q];
-        if(d){const a=d.getBoundingClientRect(),z=c.getBoundingClientRect();c.textContent=d.textContent;
-          c.animate([{transform:'translate('+(a.left-z.left)+'px,'+(a.top-z.top)+'px) scale('+a.width/z.width+')',opacity:1},{transform:'none',opacity:1}],
-            {duration:700,delay:q*8,easing:'cubic-bezier(.3,1.2,.4,1)',fill:'both'});
-          IT(()=>{c.textContent=''},900+q*8)}
-        else c.animate([{transform:'scale(0)',opacity:0},{transform:'none',opacity:1}],{duration:400,delay:250+q*8,easing:'cubic-bezier(.3,1.4,.4,1)',fill:'both'})})},tT);
-    /* bar 1: the board bounces, the pieces pop in */
-    IT(()=>{SFX.hit();brd.animate([{transform:'scale(1)'},{transform:'scale(1.12,.88)',offset:.25},{transform:'scale(.94,1.07)',offset:.5},{transform:'scale(1.03,.98)',offset:.75},{transform:'none'}],{duration:BAR*.8,easing:'ease-out'});
-      P.forEach((e,q)=>{if(e)e.animate([{opacity:0,transform:pos(q)+' scale(.2)'},{opacity:1,transform:pos(q)+' scale(1.25)',offset:.7},{opacity:1,transform:pos(q)+' scale(1)'}],{duration:420,delay:200+(q&7)*45+(q>>3)*12,easing:'ease-out',fill:'both'})});
-      for(let k=0;k<6;k++)IT(()=>SFX.tick(),300+k*160)},tT+BAR);
-    /* bars 2-5: the full game, 20x speed */
-    const nP=GAME.length/2,tG=tT+2*BAR,step=(4*BAR-120)/(nP-1);
-    for(let i=0;i<nP-1;i++)IT(()=>{if(i===0)P.forEach(e=>e&&(e.style.opacity=1));mvp(GAME[2*i],GAME[2*i+1]);lab.textContent='Full game \u00b7 20\u00d7 speed \u00b7 move '+(1+(i>>1));if(i%3===0)SFX.tick()},tG+i*step);
-    /* bar 6: zoom into the knight. bar 7: it mates */
-    const f=GAME[2*nP-2],t=GAME[2*nP-1],ox=((f&7)+(t&7))/2+.5,oy=((f>>3)+(t>>3))/2+.5;
-    IT(()=>{lab.textContent='';const bs=brd.offsetWidth,sc2=3.2;SFX.whoosh(0,.9,.1);
-      brd.animate([{transform:'none'},{transform:'translate('+(-(ox/8-.5)*bs*sc2)+'px,'+(-(oy/8-.5)*bs*sc2)+'px) scale('+sc2+')'}],{duration:BAR,easing:'cubic-bezier(.6,0,.3,1)',fill:'forwards'})},tT+6*BAR);
-    IT(()=>{const e=P[f];e.style.transition='transform 420ms cubic-bezier(.2,.9,.2,1)';e.style.zIndex=2;mvp(f,t);
-      IT(()=>{SFX.clack();SFX.hit();SFX.win();lab.textContent='Checkmate \u00b7 White wins';
-        const kq=P.findIndex(x=>x&&x.dataset.t==='k'&&x.classList.contains('b'));
-        if(kq>=0){cells[kq].style.background='#b3261e';cells[kq].animate([{filter:'brightness(1)'},{filter:'brightness(1.6)'},{filter:'brightness(1)'}],{duration:500,iterations:2});
-          P[kq].animate([{transform:pos(kq)},{transform:pos(kq)+' rotate(80deg)'}],{duration:500,easing:'ease-in',fill:'forwards'})}},420)},tT+7*BAR);
-    IT(()=>{lab.textContent='';brd.animate([{opacity:1},{opacity:0}],{duration:250,fill:'forwards'})},tl-250);
+    /* after the last card: the cubes strip goes, then the final words */
+    const tT=bb(12+extra),tl=tT,lines=[];
+    IT(()=>{lab.textContent='';dots.animate([{opacity:1},{opacity:0}],{duration:150,fill:'forwards'})},tl);
     /* last bar: four lines, one per beat, then the hit on the next bar */
     [[n+(n===1?' player':' players')+'.'],[weeks+' matchweek'+(weeks>1?'s':'')+'.'],['One table.'],['Only one ','champion','.']].forEach((parts,k)=>{
       const b=el('div','big');parts.forEach((x,j)=>{if(parts.length===3&&j===1)b.append(el('b',null,x));else b.append(document.createTextNode(x))});
